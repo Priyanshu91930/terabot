@@ -58,10 +58,18 @@ def register_tiktok_bot(client):
             api_base = (YOUTUBE_API_BASE or "https://downloader-api-tau.vercel.app").rstrip("/")
             try:
                 async with aiohttp.ClientSession() as session:
-                    async with session.get(f"{api_base}/api/download", params={"url": url}, timeout=30) as resp:
+                    async with session.get(f"{api_base}/api/download/tiktok", params={"url": url}, timeout=30) as resp:
                         if resp.status == 200:
                             data = await resp.json()
-                            dl_url = data.get("url") or data.get("downloadUrl") or data.get("video_url") or (data.get("medias", [{}])[0].get("url") if isinstance(data.get("medias"), list) and data.get("medias") else None)
+                            res_obj = data.get("result") if isinstance(data.get("result"), dict) else data
+                            video_val = res_obj.get("video")
+                            dl_url = (
+                                (video_val[0] if isinstance(video_val, list) and video_val else (video_val if isinstance(video_val, str) else None))
+                                or res_obj.get("url")
+                                or res_obj.get("downloadUrl")
+                                or res_obj.get("video_url")
+                                or (res_obj.get("medias", [{}])[0].get("url") if isinstance(res_obj.get("medias"), list) and res_obj.get("medias") else None)
+                            )
                             if dl_url:
                                 os.makedirs(DOWNLOAD_DIR, exist_ok=True)
                                 out_path = os.path.join(DOWNLOAD_DIR, f"tiktok_{uuid.uuid4().hex[:8]}.mp4")
