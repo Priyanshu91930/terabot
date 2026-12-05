@@ -1,5 +1,6 @@
 import re
 import os
+import time
 import uuid
 import logging
 import aiohttp
@@ -75,16 +76,40 @@ def register_tiktok_bot(client):
                                 out_path = os.path.join(DOWNLOAD_DIR, f"tiktok_{uuid.uuid4().hex[:8]}.mp4")
                                 async with session.get(dl_url, timeout=120) as vid_resp:
                                     if vid_resp.status == 200:
+                                        total_bytes = int(vid_resp.headers.get("Content-Length", 0) or 0)
+                                        title = data.get("title") or res_obj.get("title") or "TikTok Video"
+                                        short_name = str(title)[:45]
+                                        downloaded = 0
+                                        start_t = time.time()
+                                        last_edit = 0.0
                                         with open(out_path, "wb") as f:
                                             while True:
                                                 chunk = await vid_resp.content.read(1024 * 256)
                                                 if not chunk:
                                                     break
                                                 f.write(chunk)
+                                                downloaded += len(chunk)
+                                                now = time.time()
+                                                if now - last_edit >= 1.5:
+                                                    last_edit = now
+                                                    elapsed = max(now - start_t, 0.1)
+                                                    speed_mb = (downloaded / (1024 * 1024)) / elapsed
+                                                    dl_mb = downloaded / (1024 * 1024)
+                                                    tot_str = f"{total_bytes / (1024 * 1024):.2f} MB" if total_bytes else "Unknown"
+                                                    pct = f" ({downloaded * 100 // total_bytes}%)" if total_bytes else ""
+                                                    try:
+                                                        await status_msg.edit(
+                                                            f"⬇️ **Downloading TikTok{pct}**\n"
+                                                            f"📄 **File:** `{short_name}`\n"
+                                                            f"📦 **Size:** `{dl_mb:.2f} MB / {tot_str}`\n"
+                                                            f"⚡ **Speed:** `{speed_mb:.2f} MB/s`"
+                                                        )
+                                                    except Exception:
+                                                        pass
                                         res = {
                                             "success": True,
                                             "files": [out_path],
-                                            "title": data.get("title", "TikTok Video"),
+                                            "title": title,
                                         }
             except Exception as api_err:
                 log.warning(f"TikTok API fallback to yt-dlp: {api_err}")
