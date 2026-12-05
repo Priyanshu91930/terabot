@@ -110,6 +110,7 @@ def register_tiktok_bot(client):
                                                         pass
                                         res = {
                                             "success": True,
+                                            "file_path": out_path,
                                             "files": [out_path],
                                             "title": title,
                                         }
