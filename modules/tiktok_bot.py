@@ -1,10 +1,14 @@
 import re
+import os
+import uuid
 import logging
+import aiohttp
 from telethon import events
 from telethon.tl.custom.message import Message
 
+from config import YOUTUBE_API_BASE
 from modules.common import register_common_handlers, verify_user_access
-from modules.social_engine import download_media_async, send_downloaded_media
+from modules.social_engine import download_media_async, send_downloaded_media, DOWNLOAD_DIR
 
 log = logging.getLogger(__name__)
 
@@ -48,7 +52,36 @@ def register_tiktok_bot(client):
 
         status_msg = await m.reply("⏳ **Fetching TikTok video... Please wait.**")
         try:
-            res = await download_media_async(url, platform="tiktok", status_msg=status_msg)
+            res = None
+            api_base = (YOUTUBE_API_BASE or "https://downloader-api-tau.vercel.app").rstrip("/")
+            try:
+                async with aiohttp.ClientSession() as session:
+                    async with session.get(f"{api_base}/api/download", params={"url": url}, timeout=30) as resp:
+                        if resp.status == 200:
+                            data = await resp.json()
+                            dl_url = data.get("url") or data.get("downloadUrl") or data.get("video_url") or (data.get("medias", [{}])[0].get("url") if isinstance(data.get("medias"), list) and data.get("medias") else None)
+                            if dl_url:
+                                os.makedirs(DOWNLOAD_DIR, exist_ok=True)
+                                out_path = os.path.join(DOWNLOAD_DIR, f"tiktok_{uuid.uuid4().hex[:8]}.mp4")
+                                async with session.get(dl_url, timeout=120) as vid_resp:
+                                    if vid_resp.status == 200:
+                                        with open(out_path, "wb") as f:
+                                            while True:
+                                                chunk = await vid_resp.content.read(1024 * 256)
+                                                if not chunk:
+                                                    break
+                                                f.write(chunk)
+                                        res = {
+                                            "success": True,
+                                            "files": [out_path],
+                                            "title": data.get("title", "TikTok Video"),
+                                        }
+            except Exception as api_err:
+                log.warning(f"TikTok API fallback to yt-dlp: {api_err}")
+
+            if not res:
+                res = await download_media_async(url, platform="tiktok", status_msg=status_msg)
+
             if not res.get("success"):
                 err = res.get("error", "Failed to extract media.")
                 return await status_msg.edit(f"❌ **Download Failed:** `{err}`")
