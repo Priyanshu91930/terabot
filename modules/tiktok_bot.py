@@ -8,7 +8,9 @@ from telethon.tl.custom.message import Message
 
 from config import YOUTUBE_API_BASE
 from modules.common import register_common_handlers, verify_user_access
-from modules.social_engine import download_media_async, send_downloaded_media, DOWNLOAD_DIR
+from modules.social_engine import download_media_async, send_downloaded_media
+
+DOWNLOAD_DIR = os.path.join(os.getcwd(), "downloads")
 
 log = logging.getLogger(__name__)
 
