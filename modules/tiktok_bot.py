@@ -48,8 +48,20 @@ def register_tiktok_bot(client):
 
         status_msg = await m.reply("⏳ **Fetching TikTok video... Please wait.**")
         try:
-            file_paths = await download_media_async(url)
-            await send_downloaded_media(client, m, status_msg, file_paths, "TikTok")
+            res = await download_media_async(url, platform="tiktok", status_msg=status_msg)
+            if not res.get("success"):
+                err = res.get("error", "Failed to extract media.")
+                return await status_msg.edit(f"❌ **Download Failed:** `{err}`")
+
+            await status_msg.edit("⬆️ **Uploading to Telegram...**")
+            await send_downloaded_media(
+                client=client,
+                chat_id=m.chat_id,
+                media_info=res,
+                platform_name="TikTok",
+                reply_to=m.id,
+            )
+            await status_msg.delete()
         except Exception as e:
             log.error(f"TikTok download error: {e}")
             await status_msg.edit(f"❌ **Download Failed:** `{str(e)[:150]}`")

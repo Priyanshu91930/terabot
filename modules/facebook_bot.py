@@ -48,8 +48,20 @@ def register_facebook_bot(client):
 
         status_msg = await m.reply("⏳ **Fetching Facebook media... Please wait.**")
         try:
-            file_paths = await download_media_async(url)
-            await send_downloaded_media(client, m, status_msg, file_paths, "Facebook")
+            res = await download_media_async(url, platform="facebook", status_msg=status_msg)
+            if not res.get("success"):
+                err = res.get("error", "Failed to extract media.")
+                return await status_msg.edit(f"❌ **Download Failed:** `{err}`")
+
+            await status_msg.edit("⬆️ **Uploading to Telegram...**")
+            await send_downloaded_media(
+                client=client,
+                chat_id=m.chat_id,
+                media_info=res,
+                platform_name="Facebook",
+                reply_to=m.id,
+            )
+            await status_msg.delete()
         except Exception as e:
             log.error(f"Facebook download error: {e}")
             await status_msg.edit(f"❌ **Download Failed:** `{str(e)[:150]}`")
