@@ -10,6 +10,8 @@ from modules.terabox_bot import register_terabox_bot
 from modules.insta_bot import register_insta_bot
 from modules.threads_bot import register_threads_bot
 from modules.youtube_bot import register_youtube_bot
+from modules.facebook_bot import register_facebook_bot
+from modules.tiktok_bot import register_tiktok_bot
 from modules.pinterest_bot import register_pinterest_bot
 from modules.kick_bot import register_kick_bot
 from modules.twitch_bot import register_twitch_bot
@@ -25,6 +27,8 @@ BOT_MODULE_MAP = {
     "instagram": register_insta_bot,
     "threads": register_threads_bot,
     "youtube": register_youtube_bot,
+    "facebook": register_facebook_bot,
+    "tiktok": register_tiktok_bot,
     "pinterest": register_pinterest_bot,
     "kick": register_kick_bot,
     "twitch": register_twitch_bot,
