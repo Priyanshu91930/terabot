@@ -62,14 +62,16 @@ def register_tiktok_bot(client):
                     async with session.get(f"{api_base}/api/download/tiktok", params={"url": url}, timeout=30) as resp:
                         if resp.status == 200:
                             data = await resp.json()
+                            norm_media = data.get("normalized", {}).get("media") if isinstance(data.get("normalized"), dict) else None
                             res_obj = data.get("result") if isinstance(data.get("result"), dict) else data
-                            video_val = res_obj.get("video")
+                            nested_res = res_obj.get("result") if isinstance(res_obj.get("result"), dict) else res_obj
+                            video_val = nested_res.get("video") or res_obj.get("video")
                             dl_url = (
-                                (video_val[0] if isinstance(video_val, list) and video_val else (video_val if isinstance(video_val, str) else None))
+                                (norm_media[0].get("url") if isinstance(norm_media, list) and norm_media else None)
+                                or (video_val[0] if isinstance(video_val, list) and video_val else (video_val if isinstance(video_val, str) else None))
                                 or res_obj.get("url")
                                 or res_obj.get("downloadUrl")
                                 or res_obj.get("video_url")
-                                or (res_obj.get("medias", [{}])[0].get("url") if isinstance(res_obj.get("medias"), list) and res_obj.get("medias") else None)
                             )
                             if dl_url:
                                 os.makedirs(DOWNLOAD_DIR, exist_ok=True)
