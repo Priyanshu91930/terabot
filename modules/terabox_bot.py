@@ -259,6 +259,14 @@ def register_terabox_bot(client):
         url = get_urls_from_string(m.text)
         if not url:
             return await m.reply("Please enter a valid url.")
+
+        # Direct link check: VIP users can download directly; Free users must use the App
+        if m.sender_id not in ADMINS and not db.get(f"vip_tg_{m.sender_id}"):
+            return await m.reply(
+                "⚠️ **Please get files from the App!**\n\n"
+                "You are currently on the **Free Plan**. Please open our Android App and tap **Get in Telegram** to download, or upgrade to **VIP** for direct bot downloads.",
+                buttons=[[Button.url("📱 Open / Download App", "https://play.google.com/store/apps/details?id=com.anihub.teradownloader")]]
+            )
             
         allowed = await verify_user_access(client, m, "TeraBox")
         if not allowed:
