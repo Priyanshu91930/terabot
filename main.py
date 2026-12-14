@@ -1,5 +1,6 @@
 import os
 import sys
+import time
 import logging
 import asyncio
 from telethon.sync import TelegramClient
@@ -64,7 +65,14 @@ def start_all_bots():
             bot_id = token.split(":")[0] if ":" in token else bot_key
             session_path = os.path.join("bot_sessions", f"{bot_key}_{bot_id}")
             
-            client = TelegramClient(session_path, API_ID, API_HASH)
+            client = TelegramClient(
+                session_path,
+                API_ID,
+                API_HASH,
+                connection_retries=None,
+                retry_delay=5,
+                auto_reconnect=True,
+            )
             client.start(bot_token=token)
             
             me = client.get_me()
@@ -90,6 +98,19 @@ def start_all_bots():
 
     loop = asyncio.get_event_loop()
     loop.run_until_complete(asyncio.gather(auto_cleaner_task(), *(c.disconnected for c in active_clients)))
+
+
+if __name__ == "__main__":
+    while True:
+        try:
+            start_all_bots()
+            log.warning("⚠️ Bots disconnected. Restarting in 10 seconds...")
+        except KeyboardInterrupt:
+            print("\n🛑 Stopped by user.")
+            break
+        except Exception as e:
+            log.error(f"❌ Bot crashed (network/connection error): {e}. Retrying in 10 seconds...")
+        time.sleep(10)
 
 
 if __name__ == "__main__":
